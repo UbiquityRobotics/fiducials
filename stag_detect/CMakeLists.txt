@@ -18,6 +18,7 @@ find_package(catkin REQUIRED COMPONENTS
   std_msgs
   fiducial_msgs
   dynamic_reconfigure
+  vision_msgs
 )
 
 find_package(OpenCV REQUIRED)
@@ -29,14 +30,12 @@ generate_dynamic_reconfigure_options(cfg/DetectorParams.cfg)
 catkin_package(
   INCLUDE_DIRS include src/stag
   LIBRARIES stag_ros
-  CATKIN_DEPENDS camera_info_manager cv_bridge geometry_msgs image_transport roscpp sensor_msgs std_msgs
+  CATKIN_DEPENDS camera_info_manager cv_bridge geometry_msgs image_transport roscpp sensor_msgs std_msgs vision_msgs
 )
 
 ###########
 ## Build ##
 ###########
-
-add_definitions(-std=c++11)
 
 include_directories(
   include
