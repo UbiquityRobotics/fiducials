@@ -31,17 +31,28 @@ SOFTWARE.
 namespace stag_ros {
 
 struct Common {
-  static void solvePnpSingle(const std::vector<cv::Point2d> &img,
+  static bool solvePnpSingle(const std::vector<cv::Point2d> &img,
                              const std::vector<cv::Point3d> &world,
                              cv::Mat &output, const cv::Mat &cameraMatrix,
                              const cv::Mat &distortionMatrix) {
-    if (img.empty() or world.empty()) return;
+    if (img.size() < 4 || img.size() != world.size()) return false;
     cv::Mat rVec, rMat, tVec;
-    // optimize for 5 planar points using closed-form IPPE solver
-    cv::solvePnP(world, img, cameraMatrix, distortionMatrix, rVec, tVec, false, cv::SOLVEPNP_IPPE);
+    // Square fiducials are planar and have a dedicated closed-form IPPE solver
+    // that is more stable than the generic iterative solver.
+    const int pnp_flag =
+        (img.size() == 4) ? cv::SOLVEPNP_IPPE_SQUARE : cv::SOLVEPNP_IPPE;
+    bool solved = cv::solvePnP(world, img, cameraMatrix, distortionMatrix,
+                               rVec, tVec, false, pnp_flag);
+    if (!solved) {
+      solved = cv::solvePnP(world, img, cameraMatrix, distortionMatrix, rVec, tVec);
+    }
+    if (!solved || rVec.empty() || tVec.empty()) {
+      return false;
+    }
     cv::Rodrigues(rVec, rMat);
     rMat.convertTo(output.colRange(0, 3), CV_64F);
     tVec.convertTo(output.col(3), CV_64F);
+    return true;
   }
 
   static void solvePnpBundle(const std::vector<cv::Point2d> &img,
